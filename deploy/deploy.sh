@@ -62,8 +62,13 @@ else
   ${PHP_BIN} artisan migrate --force
 fi
 
-echo "==> Setting storage/cache permissions"
-chmod -R ug+rwX storage bootstrap/cache
+echo "==> Verifying writable storage/cache directories"
+for writable_dir in storage/framework storage/logs bootstrap/cache; do
+  if [ ! -w "${writable_dir}" ]; then
+    echo "ERROR: ${writable_dir} is not writable by $(id -un). Run the ACL setup from deploy/server-setup.sh." >&2
+    exit 1
+  fi
+done
 
 echo "==> Caching config/routes/views"
 ${PHP_BIN} artisan optimize:clear

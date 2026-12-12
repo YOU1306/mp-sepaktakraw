@@ -35,7 +35,7 @@ echo "==> Updating system packages"
 apt-get update -y && apt-get upgrade -y
 
 echo "==> Installing base tools"
-apt-get install -y software-properties-common curl git unzip ufw fail2ban supervisor cron
+apt-get install -y software-properties-common curl git unzip ufw fail2ban supervisor cron acl
 
 echo "==> Adding PHP ${PHP_VERSION} (ondrej/php PPA)"
 add-apt-repository -y ppa:ondrej/php
@@ -134,6 +134,21 @@ mkdir -p "$(dirname "${APP_DIR}")"
 if [ ! -d "${APP_DIR}/.git" ]; then
   sudo -u "${DEPLOY_USER}" git clone "${GIT_REPO}" "${APP_DIR}"
 fi
+
+echo "==> Configuring persistent Laravel storage permissions"
+mkdir -p \
+  "${APP_DIR}/storage/app/private/documents" \
+  "${APP_DIR}/storage/framework/cache" \
+  "${APP_DIR}/storage/framework/sessions" \
+  "${APP_DIR}/storage/framework/views" \
+  "${APP_DIR}/storage/logs" \
+  "${APP_DIR}/bootstrap/cache"
+chown -R "${DEPLOY_USER}:www-data" "${APP_DIR}/storage" "${APP_DIR}/bootstrap/cache"
+chmod -R ug+rwX,o-rwx "${APP_DIR}/storage" "${APP_DIR}/bootstrap/cache"
+find "${APP_DIR}/storage" "${APP_DIR}/bootstrap/cache" -type d -exec chmod g+s {} +
+setfacl -R -m u:${DEPLOY_USER}:rwx,u:www-data:rwx "${APP_DIR}/storage" "${APP_DIR}/bootstrap/cache"
+find "${APP_DIR}/storage" "${APP_DIR}/bootstrap/cache" -type d \
+  -exec setfacl -m d:u:${DEPLOY_USER}:rwx,d:u:www-data:rwx,d:m:rwx {} +
 
 echo "==> Nginx site config"
 sed -e "s/__DOMAIN__/${DOMAIN}/g" -e "s/__PHP_VERSION__/${PHP_VERSION}/g" -e "s#__APP_DIR__#${APP_DIR}#g" \
