@@ -144,6 +144,7 @@ recommended — 300 free emails/day, good inbox deliverability:
    MAIL_USERNAME=<your Brevo login email>
    MAIL_PASSWORD=<your Brevo SMTP key>
    MAIL_ENCRYPTION=tls
+   MAIL_SCHEME=smtp
    MAIL_FROM_ADDRESS="noreply@yourdomain.in"
    ```
 5. In Brevo's domain-authentication screen, publish every required **SPF**
