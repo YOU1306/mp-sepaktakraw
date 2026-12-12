@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Fortify\ResetUserPassword;
 use App\Models\User;
 use App\Services\LoginSecurityService;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -79,6 +80,28 @@ class AuthenticationSecurityTest extends TestCase
         $this->travel(16)->minutes();
 
         $this->assertTrue($service->authenticate($this->loginRequest($user->user_id, 'password'))?->is($user));
+    }
+
+    public function test_password_reset_clears_previous_login_lockout(): void
+    {
+        $user = User::factory()->create([
+            'user_id' => 'PLR000107',
+            'status' => User::STATUS_ACTIVE,
+        ]);
+        $service = app(LoginSecurityService::class);
+
+        foreach (range(1, 5) as $attempt) {
+            $this->assertNull($service->authenticate($this->loginRequest($user->user_id, 'wrong-password')));
+        }
+
+        app(ResetUserPassword::class)->reset($user, [
+            'password' => 'NewPassword123!',
+            'password_confirmation' => 'NewPassword123!',
+        ]);
+
+        $this->assertTrue(
+            $service->authenticate($this->loginRequest($user->user_id, 'NewPassword123!'))?->is($user),
+        );
     }
 
     public function test_account_security_page_exposes_two_factor_setup(): void

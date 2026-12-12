@@ -140,13 +140,15 @@ recommended — 300 free emails/day, good inbox deliverability:
    ```
    MAIL_MAILER=smtp
    MAIL_HOST=smtp-relay.brevo.com
-   MAIL_PORT=587
+   MAIL_PORT=2525
    MAIL_USERNAME=<your Brevo login email>
    MAIL_PASSWORD=<your Brevo SMTP key>
    MAIL_ENCRYPTION=tls
    MAIL_SCHEME=smtp
    MAIL_FROM_ADDRESS="noreply@yourdomain.in"
    ```
+   DigitalOcean blocks the standard outbound SMTP ports on many Droplets;
+   Brevo's port 2525 provides the same STARTTLS delivery without that block.
 5. In Brevo's domain-authentication screen, publish every required **SPF**
    and **DKIM** DNS record and wait until Brevo reports them as authenticated.
 6. Publish a DMARC TXT record for the sending domain. Start with reporting,

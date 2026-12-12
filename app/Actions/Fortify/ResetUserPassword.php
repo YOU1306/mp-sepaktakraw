@@ -3,6 +3,7 @@
 namespace App\Actions\Fortify;
 
 use App\Models\User;
+use App\Services\LoginSecurityService;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -11,6 +12,10 @@ use Laravel\Fortify\Contracts\ResetsUserPasswords;
 class ResetUserPassword implements ResetsUserPasswords
 {
     use PasswordValidationRules;
+
+    public function __construct(
+        protected LoginSecurityService $loginSecurity,
+    ) {}
 
     /**
      * Validate and reset the user's forgotten password.
@@ -29,5 +34,7 @@ class ResetUserPassword implements ResetsUserPasswords
             'password' => Hash::make($input['password']),
             'must_change_password' => false,
         ])->save();
+
+        $this->loginSecurity->clearForUser($user->user_id);
     }
 }

@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class LoginSecurityService
 {
@@ -43,6 +44,13 @@ class LoginSecurityService
         return $user;
     }
 
+    public function clearForUser(string $userId): void
+    {
+        $userId = mb_strtoupper(trim($userId));
+
+        Cache::forever($this->versionKey($userId), (string) Str::uuid());
+    }
+
     /**
      * @param  array{attempts?: int, locked_until?: int}  $state
      */
@@ -74,9 +82,20 @@ class LoginSecurityService
 
     protected function key(string $userId, string $ip): string
     {
+        $version = (string) Cache::get($this->versionKey($userId), 'initial');
+
         return 'login-security:'.hash_hmac(
             'sha256',
-            $userId.'|'.$ip,
+            $userId.'|'.$ip.'|'.$version,
+            (string) config('app.key'),
+        );
+    }
+
+    protected function versionKey(string $userId): string
+    {
+        return 'login-security-version:'.hash_hmac(
+            'sha256',
+            $userId,
             (string) config('app.key'),
         );
     }
