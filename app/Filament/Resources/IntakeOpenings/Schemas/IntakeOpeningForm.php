@@ -21,8 +21,10 @@ class IntakeOpeningForm
                 Select::make('district_id')
                     ->relationship('district', 'name'),
                 TextInput::make('fee_amount')
-                    ->required()
-                    ->numeric(),
+                    ->required(fn (): bool => (bool) config('payments.enabled'))
+                    ->default(0)
+                    ->numeric()
+                    ->visible(fn (): bool => (bool) config('payments.enabled')),
                 Textarea::make('form_schema')
                     ->columnSpanFull(),
                 DateTimePicker::make('opens_at'),

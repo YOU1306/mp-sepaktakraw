@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\AadhaarVerificationController;
+use App\Http\Controllers\AccountSecurityController;
 use App\Http\Controllers\ContentController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
@@ -9,6 +11,7 @@ use App\Http\Controllers\IndividualRegistrationController;
 use App\Http\Controllers\MembershipController;
 use App\Http\Controllers\PasswordChangeController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\PaymentReceiptController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\RegulationController;
 use App\Http\Controllers\VerificationController;
@@ -40,6 +43,8 @@ Route::prefix('register')->name('register.')->group(function () {
 
     Route::post('/otp/send', [VerificationController::class, 'send'])->name('otp.send');
     Route::post('/otp/verify', [VerificationController::class, 'verify'])->name('otp.verify');
+    Route::post('/aadhaar/secure-qr/verify', [AadhaarVerificationController::class, 'verifySecureQr'])
+        ->name('aadhaar.secure-qr.verify');
 
     Route::get('/payment/{reference}', [PaymentController::class, 'show'])->name('payment');
     Route::post('/payment/{reference}', [PaymentController::class, 'process'])->name('payment.process');
@@ -50,6 +55,9 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/password/change', [PasswordChangeController::class, 'edit'])->name('password.change');
     Route::post('/password/change', [PasswordChangeController::class, 'update'])->name('password.change.update');
+    Route::get('/account/security', AccountSecurityController::class)
+        ->middleware('password.confirm')
+        ->name('account.security');
 
     Route::get('/membership/renew', [MembershipController::class, 'show'])->name('membership.renew');
     Route::post('/membership/renew', [MembershipController::class, 'process'])->name('membership.renew.process');
@@ -66,6 +74,8 @@ Route::get('/{type}/{content:slug}', [ContentController::class, 'show'])
     ->name('content.show');
 
 Route::get('/page/{slug}', [ContentController::class, 'page'])->name('page.show');
+
+Route::get('/payments/{payment}/receipt', PaymentReceiptController::class)->name('payments.receipt');
 
 // Razorpay webhook — authoritative confirmation of a captured payment.
 // CSRF is exempted (see bootstrap/app.php) because Razorpay signs the raw body.

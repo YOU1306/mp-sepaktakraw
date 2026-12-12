@@ -36,10 +36,10 @@
                     <span class="flex-1 bg-green-700"></span>
                 </div>
                 <img src="{{ asset('images/leadership/sepaktakraw-federation-of-india.png') }}"
-                     alt="Office bearers of the Sepaktakraw Federation of India: President, General Secretary and Treasurer"
+                     alt="Office bearers of the Sepaktakraw Association of India: President, General Secretary and Treasurer"
                      class="w-full h-auto" loading="lazy">
                 <figcaption class="px-4 py-3 border-t border-stone-100 bg-stone-50 text-xs font-medium text-stone-600 uppercase tracking-wide">
-                    Affiliated to Sepaktakraw Federation of India
+                    Affiliated to Sepaktakraw Association of India
                 </figcaption>
             </figure>
 
@@ -50,10 +50,10 @@
                     <span class="flex-1 bg-green-700"></span>
                 </div>
                 <img src="{{ asset('images/leadership/1000283779.jpg') }}"
-                     alt="Sepaktakraw Federation of India leadership team"
+                     alt="Sepaktakraw Association of India leadership team"
                      class="w-full h-auto" loading="lazy">
                 <figcaption class="px-4 py-3 border-t border-stone-100 bg-stone-50 text-xs font-medium text-stone-600 uppercase tracking-wide">
-                    Sepaktakraw Federation of Madhya Pradesh
+                    Sepaktakraw Association of Madhya Pradesh
                 </figcaption>
             </figure>
 
@@ -67,7 +67,7 @@
                      alt="Sepaktakraw leadership and team"
                      class="w-full h-auto" loading="lazy">
                 <figcaption class="px-4 py-3 border-t border-stone-100 bg-stone-50 text-xs font-medium text-stone-600 uppercase tracking-wide">
-                    Sepaktakraw Federation of Madhya Pradesh
+                    Sepaktakraw Association of Madhya Pradesh
                 </figcaption>
             </figure>
         </div>
@@ -152,7 +152,9 @@
                             @if($intake->district)
                                 <p class="text-sm text-stone-600 mt-1">{{ $intake->district->name }}</p>
                             @endif
-                            <p class="text-sm font-medium text-emerald-800 mt-2">Fee: ₹{{ $intake->feeInRupees() }}</p>
+                            @if (config('payments.enabled'))
+                                <p class="text-sm font-medium text-emerald-800 mt-2">Fee: ₹{{ $intake->feeInRupees() }}</p>
+                            @endif
                         </div>
                     </div>
                 @endforeach
@@ -176,8 +178,8 @@
                     ['file' => 'minister-anurag-thakur.png', 'alt' => "Shri Anurag Singh Thakur, Hon'ble Union Minister of Youth Affairs and Sports"],
                     ['file' => 'azadi-ka-amrit-mahotsav.png', 'alt' => 'Azadi Ka Amrit Mahotsav'],
                     ['file' => 'fit-india.png', 'alt' => 'Fit India Movement'],
-                    ['file' => 'astaf.png', 'alt' => 'Asian Sepaktakraw Federation (ASTAF)'],
-                    ['file' => 'istaf.png', 'alt' => 'International Sepaktakraw Federation (ISTAF)'],
+                    ['file' => 'astaf.png', 'alt' => 'Asian Sepaktakraw Association (ASTAF)'],
+                    ['file' => 'istaf.png', 'alt' => 'International Sepaktakraw Association (ISTAF)'],
                     ['file' => 'swachh-bharat.png', 'alt' => 'Swachh Bharat Abhiyan'],
                     ['file' => 'khelo-india.png', 'alt' => 'Khelo India'],
                     ['file' => 'sai.png', 'alt' => 'Sports Authority of India (SAI)'],

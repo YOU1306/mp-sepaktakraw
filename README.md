@@ -68,24 +68,26 @@ real gateway before go-live; switch to **live** keys only after Razorpay KYC.
 See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) §6.
 
 **Other known gaps:**
-- **SMS (MSG91):** wired via `SmsService`/`OtpService`, but falls back to a
-  test-mode stub (code logged, and returned in the API response for local
-  testing) until `MSG91_AUTH_KEY` is set in `.env`.
-- **Aadhaar offline e-KYC:** `AadhaarOfflineKycService` parses and extracts
-  data from the uploaded Offline e-KYC ZIP/XML immediately. Cryptographic
-  signature verification against UIDAI's certificate only activates once the
-  certificate file is placed at `AADHAAR_UIDAI_CERT_PATH` — until then,
-  applications are flagged "not verified — manual check required" for the
-  district federation reviewer.
+- **SMS (MSG91):** integration remains available but mobile OTP is disabled by
+  default (`PHONE_OTP_ENABLED=false`). Registration currently validates only
+  the 10-digit Indian mobile-number format.
+- **Aadhaar Secure QR:** registration supports voluntary offline verification
+  by camera or QR-image upload, with alternate government ID as the manual
+  fallback. The server verifies UIDAI's digital signature and matches the
+  applicant's name/date of birth; raw QR data, the full Aadhaar number and the
+  embedded photo are not retained. Verification fails closed until trusted
+  UIDAI certificates are configured in `AADHAAR_OFFLINE_CERTIFICATES`.
 
 ## Status
 Public site, auth/RBAC, admin panel, and individual/federation registration
 flows (Club registration has been removed — a Club's former responsibilities
 now sit with the District Federation / Admin / Super Admin) are built and
 tested locally. Individual registration covers
-Player/Team Manager/Coach/Referee/Scorer/Official in one flow, with phone +
-email OTP verification, offline Aadhaar e-KYC, and quarterly/half-yearly/
+Player/Team Manager/Coach/Referee/Scorer/Official in one flow, with mobile
+format validation, email OTP verification, Aadhaar Secure QR offline
+verification, and quarterly/half-yearly/
 yearly billing with automatic reminders + access lockout on missed renewal.
 Razorpay order/verify/webhook integration is complete. Next: add live MSG91 +
-UIDAI certificate credentials, run an end-to-end Razorpay **test-mode**
+trusted UIDAI certificates, complete a real-card Secure QR acceptance test,
+run an end-to-end Razorpay **test-mode**
 payment, then follow [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) to go live.

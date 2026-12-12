@@ -6,17 +6,14 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Thin wrapper around MSG91 (recommended provider). Falls back to a
- * test-mode stub (logs instead of sending) when no API key is configured,
- * matching the same pattern used by PaymentService for Razorpay.
+ * Thin wrapper around MSG91's DLT-compliant Flow API. Local and test
+ * environments use a non-delivery stub when no API key is configured.
  *
  * Indian DLT rules require every transactional SMS to map to an approved
  * template. Each message type therefore has its own MSG91 Flow template ID
  * (configurable in .env under services.msg91.templates). When a template is
- * configured the Flow API is called with the message text as the template's
- * first content variable ("1"); otherwise the raw message is sent as free
- * text, which DLT-locked accounts will reject — but keeps the integration
- * working in test mode / non-DLT setups.
+ * configured the Flow API is called with the corresponding named variable.
+ * Production fails closed when credentials or a template are missing.
  */
 class SmsService
 {
@@ -34,39 +31,58 @@ class SmsService
         return empty(config('services.msg91.auth_key'));
     }
 
-    public static function send(string $phone, string $message, ?string $templateKey = null): bool
-    {
+    public static function send(
+        string $phone,
+        string $message,
+        ?string $templateKey = null,
+        ?string $templateValue = null,
+    ): bool {
         if (self::isTestMode()) {
-            Log::info('[SMS test-mode] To: '.$phone.' | Template: '.($templateKey ?? '-').' | Message: '.$message);
+            if (app()->environment(['local', 'testing'])) {
+                Log::info('SMS delivery skipped in test mode.', [
+                    'phone' => self::maskedPhone($phone),
+                    'template' => $templateKey,
+                ]);
 
-            return true;
+                return true;
+            }
+
+            Log::error('MSG91 is not configured for production delivery.');
+
+            return false;
         }
-
-        $payload = [
-            'authkey' => config('services.msg91.auth_key'),
-            'mobiles' => '91'.preg_replace('/\D/', '', $phone),
-            'sender' => config('services.msg91.sender_id'),
-            'route' => '4',
-        ];
 
         $templateId = $templateKey ? config("services.msg91.templates.$templateKey") : null;
+        $variableName = $templateKey ? config("services.msg91.template_variables.$templateKey") : null;
+        if (! $templateId || ! $variableName) {
+            Log::error('MSG91 template configuration is missing.', ['template' => $templateKey]);
 
-        if ($templateId) {
-            // DLT-compliant send via the Flow API: the whole message text is the
-            // template's first content variable. Your DLT template must have a
-            // single {{variable}} placeholder for the full sentence.
-            $payload['template_id'] = $templateId;
-            $payload['variables'] = json_encode(['1' => $message]);
-        } else {
-            // Free-text fallback — kept so sends degrade gracefully until the
-            // template IDs are registered and added to .env.
-            $payload['message'] = $message;
+            return false;
         }
 
-        $response = Http::asForm()->post('https://control.msg91.com/api/v5/flow/', $payload);
+        $recipient = [
+            'mobiles' => '91'.preg_replace('/\D/', '', $phone),
+            (string) $variableName => $templateValue ?? $message,
+        ];
+
+        $response = Http::timeout(10)
+            ->retry(2, 250, throw: false)
+            ->withHeaders([
+                'authkey' => (string) config('services.msg91.auth_key'),
+                'accept' => 'application/json',
+            ])
+            ->post('https://control.msg91.com/api/v5/flow/', [
+                'template_id' => $templateId,
+                'short_url' => '0',
+                'recipients' => [$recipient],
+            ]);
 
         if (! $response->successful()) {
-            Log::warning('MSG91 SMS send failed', ['phone' => $phone, 'response' => $response->body()]);
+            Log::warning('MSG91 SMS delivery failed.', [
+                'phone' => self::maskedPhone($phone),
+                'template' => $templateKey,
+                'status' => $response->status(),
+            ]);
         }
 
         return $response->successful();
@@ -77,7 +93,15 @@ class SmsService
         return self::send(
             $phone,
             "Your verification code for MP Sepaktakraw registration is {$code}. Valid for 10 minutes. Do not share this code.",
-            self::TPL_OTP
+            self::TPL_OTP,
+            $code,
         );
+    }
+
+    protected static function maskedPhone(string $phone): string
+    {
+        $digits = preg_replace('/\D/', '', $phone);
+
+        return '******'.substr($digits, -4);
     }
 }

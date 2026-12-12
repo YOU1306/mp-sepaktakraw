@@ -77,7 +77,7 @@
                         </a>
                         <div class="absolute left-0 top-full hidden group-hover:block bg-white text-stone-800 rounded-b-md shadow-lg border border-stone-200 w-56 py-1.5">
                             <a href="{{ route('register.individual') }}" class="block px-4 py-2 text-sm hover:bg-emerald-50">Individual Registration</a>
-                            <a href="{{ route('register.federation') }}" class="block px-4 py-2 text-sm hover:bg-emerald-50">District Federation</a>
+                            <a href="{{ route('register.federation') }}" class="block px-4 py-2 text-sm hover:bg-emerald-50">District Association</a>
                         </div>
                     </div>
                 </div>
@@ -85,6 +85,7 @@
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
                     @auth
                         <a href="{{ route('dashboard') }}" class="hover:text-green-800">Dashboard</a>
+                        <a href="{{ route('account.security') }}" class="hover:text-green-800">Account Security</a>
                         <form method="POST" action="{{ route('logout') }}" class="inline">
                             @csrf
                             <button type="submit" class="hover:text-green-800">Logout</button>
@@ -108,7 +109,7 @@
             <div>
                 <h3 class="text-white font-semibold mb-3">About</h3>
                 <p class="text-stone-400 leading-relaxed">
-                    Official portal of the Madhya Pradesh Sepaktakraw Federation for individual and district federation
+                    Official portal of the Madhya Pradesh Sepaktakraw Association for individual and district association
                     registration, and for publishing news, notices, results and events across all districts.
                 </p>
             </div>
@@ -127,7 +128,7 @@
                 <h3 class="text-white font-semibold mb-3">Registration</h3>
                 <ul class="space-y-1.5">
                     <li><a href="{{ route('register.individual') }}" class="hover:text-white hover:underline">Individual Registration</a></li>
-                    <li><a href="{{ route('register.federation') }}" class="hover:text-white hover:underline">District Federation</a></li>
+                    <li><a href="{{ route('register.federation') }}" class="hover:text-white hover:underline">District Association</a></li>
                     <li><a href="{{ route('login') }}" class="hover:text-white hover:underline">Login</a></li>
                 </ul>
             </div>
@@ -163,7 +164,7 @@
         </div>
         <div class="border-t border-stone-800">
             <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500">
-                <p>&copy; {{ date('Y') }} Madhya Pradesh Sepaktakraw Federation. All rights reserved.</p>
+                <p>&copy; {{ date('Y') }} Madhya Pradesh Sepaktakraw Association. All rights reserved.</p>
                 <p>Last updated: {{ now()->format('d M Y') }} &middot; Best viewed in the latest browsers</p>
             </div>
         </div>

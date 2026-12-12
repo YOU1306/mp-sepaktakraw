@@ -6,19 +6,24 @@
     @if (session('status'))
         <div class="mb-6 rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-sm text-emerald-800">
             {{ session('status') }}
+            @if (config('payments.enabled') && session('receipt_url'))
+                <a class="ml-2 font-semibold underline" href="{{ session('receipt_url') }}">View receipt</a>
+            @endif
         </div>
     @endif
 
-    @if ($user->isMembershipExpired())
-        <div class="mb-6 rounded-lg bg-red-50 border border-red-200 p-4 text-sm text-red-800 flex items-center justify-between flex-wrap gap-3">
-            <span>Your membership expired on <strong>{{ $user->membership_expires_at->format('d M Y') }}</strong>. Renew to restore full access.</span>
-            <a href="{{ route('membership.renew') }}" class="font-semibold text-red-900 hover:underline whitespace-nowrap">Renew now &rarr;</a>
-        </div>
-    @elseif ($user->membershipDueSoon())
-        <div class="mb-6 rounded-lg bg-amber-50 border border-amber-200 p-4 text-sm text-amber-800 flex items-center justify-between flex-wrap gap-3">
-            <span>Your membership expires on <strong>{{ $user->membership_expires_at->format('d M Y') }}</strong>.</span>
-            <a href="{{ route('membership.renew') }}" class="font-semibold text-amber-900 hover:underline whitespace-nowrap">Renew now &rarr;</a>
-        </div>
+    @if (config('payments.enabled'))
+        @if ($user->isMembershipExpired())
+            <div class="mb-6 rounded-lg bg-red-50 border border-red-200 p-4 text-sm text-red-800 flex items-center justify-between flex-wrap gap-3">
+                <span>Your membership expired on <strong>{{ $user->membership_expires_at->format('d M Y') }}</strong>. Renew to restore full access.</span>
+                <a href="{{ route('membership.renew') }}" class="font-semibold text-red-900 hover:underline whitespace-nowrap">Renew now &rarr;</a>
+            </div>
+        @elseif ($user->membershipDueSoon())
+            <div class="mb-6 rounded-lg bg-amber-50 border border-amber-200 p-4 text-sm text-amber-800 flex items-center justify-between flex-wrap gap-3">
+                <span>Your membership expires on <strong>{{ $user->membership_expires_at->format('d M Y') }}</strong>.</span>
+                <a href="{{ route('membership.renew') }}" class="font-semibold text-amber-900 hover:underline whitespace-nowrap">Renew now &rarr;</a>
+            </div>
+        @endif
     @endif
 
     <div class="flex items-start justify-between gap-4 mb-2">
@@ -60,7 +65,7 @@
             <h2 class="font-semibold text-stone-900">Open registrations</h2>
             <p class="text-sm text-stone-600 mt-1">Register for active intake openings.</p>
         </a>
-        @if ($user->membership_expires_at)
+        @if (config('payments.enabled') && $user->membership_expires_at)
             <a href="{{ route('membership.renew') }}" class="block bg-white border border-stone-200 rounded-lg p-5 hover:border-emerald-400">
                 <h2 class="font-semibold text-stone-900">Membership</h2>
                 <p class="text-sm text-stone-600 mt-1">Valid until {{ $user->membership_expires_at->format('d M Y') }}. Renew any time.</p>

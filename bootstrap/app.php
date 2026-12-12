@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureMembershipActive;
 use App\Http\Middleware\EnsurePasswordChanged;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -14,10 +15,13 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [
-            EnsurePasswordChanged::class,
-            EnsureMembershipActive::class,
-        ]);
+        $middleware->web(
+            prepend: [SecurityHeaders::class],
+            append: [
+                EnsurePasswordChanged::class,
+                EnsureMembershipActive::class,
+            ],
+        );
 
         // Razorpay signs the raw webhook body, so the gateway cannot send a CSRF
         // token. Exempt the webhook route; we verify its HMAC signature instead.
@@ -26,7 +30,16 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontFlash([
+            'aadhaar_number',
+            'aadhaar_token',
+            'qr_payload',
+            'office_bearers',
+            'code',
+            'otp',
+        ]);
+
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*'),
+            fn (Request $request) => $request->expectsJson() || $request->is('api/*'),
         );
     })->create();

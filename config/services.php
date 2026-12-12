@@ -42,7 +42,17 @@ return [
         'webhook_secret' => env('RAZORPAY_WEBHOOK_SECRET'),
     ],
 
+    'payment_receipt' => [
+        'legal_name' => env('PAYMENT_RECEIPT_LEGAL_NAME', env('APP_NAME')),
+        'address' => env('PAYMENT_RECEIPT_ADDRESS'),
+        'support_email' => env('PAYMENT_RECEIPT_SUPPORT_EMAIL', env('MAIL_FROM_ADDRESS')),
+        'support_phone' => env('PAYMENT_RECEIPT_SUPPORT_PHONE'),
+        'pan' => env('PAYMENT_RECEIPT_PAN'),
+        'gstin' => env('PAYMENT_RECEIPT_GSTIN'),
+    ],
+
     'msg91' => [
+        'otp_enabled' => (bool) env('PHONE_OTP_ENABLED', false),
         'auth_key' => env('MSG91_AUTH_KEY'),
         'sender_id' => env('MSG91_SENDER_ID', 'MPSTKW'),
 
@@ -65,12 +75,39 @@ return [
             'rejected' => env('MSG91_TEMPLATE_REJECTED'),
             'membership_expiry' => env('MSG91_TEMPLATE_MEMBERSHIP_EXPIRY'),
         ],
+        'template_variables' => [
+            'otp' => env('MSG91_VARIABLE_OTP', 'OTP'),
+            'approved' => env('MSG91_VARIABLE_APPROVED', 'MESSAGE'),
+            'rejected' => env('MSG91_VARIABLE_REJECTED', 'MESSAGE'),
+            'membership_expiry' => env('MSG91_VARIABLE_MEMBERSHIP_EXPIRY', 'MESSAGE'),
+        ],
     ],
 
     'aadhaar' => [
-        // Place UIDAI's published Offline-KYC signing certificate (PEM/CER) here.
-        // Until this file exists, uploads are extracted but not cryptographically verified.
+        // "fake" is accepted only in local/testing. Production fails closed
+        // until an authorized AUA/KUA provider adapter is configured.
+        'auth_driver' => env('AADHAAR_AUTH_DRIVER', 'fake'),
+        // Legacy Offline e-KYC XML verifier.
         'certificate_path' => env('AADHAAR_UIDAI_CERT_PATH', storage_path('app/uidai/uidai_offline_kyc_cert.pem')),
+        // Comma-separated UIDAI Offline e-KYC certificates. Keep historical
+        // certificates when old printed Secure QR documents must remain valid.
+        'offline_certificates' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env(
+                'AADHAAR_OFFLINE_CERTIFICATES',
+                resource_path('certificates/uidai_offline_publickey_2026.cer'),
+            )),
+        ))),
+        'offline_certificate_fingerprints' => array_values(array_filter(array_map(
+            static fn (string $fingerprint): string => mb_strtoupper(str_replace(':', '', trim($fingerprint))),
+            explode(',', (string) env(
+                'AADHAAR_OFFLINE_CERTIFICATE_FINGERPRINTS',
+                'E0304B9E61EE3640ECDDAE2DB4B617F2E2678F57DBC2826C2F86AC5C04F277DF',
+            )),
+        ))),
+        // Printed Aadhaar documents do not expire by default. Set a number only
+        // when policy explicitly requires rejecting older QR issue dates.
+        'secure_qr_max_age_days' => env('AADHAAR_SECURE_QR_MAX_AGE_DAYS'),
     ],
 
 ];

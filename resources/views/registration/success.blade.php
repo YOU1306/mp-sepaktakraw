@@ -9,7 +9,7 @@
         </div>
         <h1 class="text-2xl font-bold text-stone-900 mb-2">Registration submitted</h1>
         <p class="text-stone-600 mb-6">
-            Your {{ $type }} application has been received and is now <strong>under review</strong> by the federation admin.
+            Your {{ $type }} application has been received and is now <strong>under review</strong> by the association admin.
         </p>
 
         @if ($reference)
@@ -23,6 +23,12 @@
             Once approved, your login credentials (User ID + password) will be emailed to you.
             If not approved, you'll receive an email inviting you to submit a new request.
         </p>
+
+        @if (config('payments.enabled') && session('receipt_url'))
+            <a href="{{ session('receipt_url') }}" class="inline-block mt-6 rounded-lg bg-emerald-800 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-900">
+                View payment receipt
+            </a>
+        @endif
 
         <a href="{{ route('home') }}" class="inline-block mt-8 text-emerald-800 font-medium hover:underline">Back to home</a>
     </div>

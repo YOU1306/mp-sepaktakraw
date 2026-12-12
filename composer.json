@@ -9,12 +9,13 @@
         "php": "^8.3",
         "filament/filament": "^4.0",
         "intervention/image-laravel": "^4.0",
+        "itxshakil/aadhaar-offline": "^0.1",
         "laravel/fortify": "^1.36",
         "laravel/framework": "^13.8",
         "laravel/tinker": "^3.0",
         "livewire/livewire": "^3.8",
         "razorpay/razorpay": "^2.9",
-        "robrichards/xmlseclibs": "^3.1",
+        "robrichards/xmlseclibs": "^4.0",
         "spatie/laravel-permission": "^8.3"
     },
     "require-dev": {

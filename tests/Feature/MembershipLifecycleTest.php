@@ -19,6 +19,7 @@ class MembershipLifecycleTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['payments.enabled' => true]);
         $this->seed(RoleSeeder::class);
         $this->seed(SettingSeeder::class);
     }

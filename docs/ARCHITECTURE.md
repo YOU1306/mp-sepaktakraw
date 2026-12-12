@@ -332,7 +332,7 @@ Environments: staging + production (separate DBs, gateway test vs live keys)
 | SMTP relay (Brevo free tier, 300 emails/day) | ₹0 |
 | SMS OTP + notifications (MSG91, pay-as-you-go, ~₹0.15–0.20/SMS) | ~₹50 – ₹200 / mo (volume-dependent) |
 | SMS DLT registration (one-time, sender ID + templates, regulatory — not annual) | ~₹6,000 one-time |
-| Aadhaar Offline e-KYC verification (UIDAI signing certificate) | Free (public cert) |
+| Aadhaar Secure QR offline verification (UIDAI signing certificate) | Free (public cert) |
 | Payment gateway (Razorpay) | per-transaction % only (no fixed cost) |
 | **Total recurring** | **~₹550 – ₹1,400 / month** (+ ~₹6,000 one-time SMS DLT registration in year 1) |
 

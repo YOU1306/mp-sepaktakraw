@@ -3,20 +3,23 @@
 
 Dear {{ $application->applicant_name }},
 
-Your **{{ ucfirst($application->type) }}** registration (Ref: **{{ $application->reference_no }}**) has been **approved** by the Madhya Pradesh Sepaktakraw Federation.
+Your **{{ $application->type === \App\Models\RegistrationApplication::TYPE_FEDERATION ? 'Association' : ucfirst($application->type) }}** registration (Ref: **{{ $application->reference_no }}**) has been **approved** by the Madhya Pradesh Sepaktakraw Association.
 
-You can now log in to the portal using the credentials below:
+Your portal account has been created:
 
 @component('mail::panel')
 **User ID:** {{ $userId }}
-**Temporary Password:** {{ $temporaryPassword }}
 @endcomponent
 
-For your security, you will be asked to change this password the first time you log in.
+For your security, no password is sent by email. Use the one-time link below to choose your password. The link expires in {{ config('auth.passwords.users.expire') }} minutes and cannot be reused after a successful password setup.
 
-@component('mail::button', ['url' => route('login')])
-Log in to the portal
+@component('mail::button', ['url' => $accountSetupUrl])
+Set up my password
 @endcomponent
+
+If the link expires, use **Forgot password** on the official login page with this registered email address.
+
+Never share your password, OTP, Aadhaar QR, two-factor code or recovery codes by email or phone.
 
 Thanks,
 {{ config('app.name') }}

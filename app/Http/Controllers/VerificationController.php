@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\OtpDeliveryException;
 use App\Models\VerificationCode;
 use App\Services\OtpService;
 use Illuminate\Http\JsonResponse;
@@ -17,14 +18,12 @@ class VerificationController extends Controller
             'destination' => ['required', 'string', 'max:255'],
         ]);
 
-        $key = 'otp-send:'.$validated['channel'].':'.$validated['destination'];
-
-        if (RateLimiter::tooManyAttempts($key, 3)) {
+        if ($validated['channel'] === VerificationCode::CHANNEL_PHONE
+            && ! config('services.msg91.otp_enabled')) {
             return response()->json([
-                'message' => 'Too many attempts. Please wait a minute before requesting another code.',
-            ], 429);
+                'message' => 'Mobile OTP verification is not currently available.',
+            ], 422);
         }
-        RateLimiter::hit($key, 60);
 
         if ($validated['channel'] === VerificationCode::CHANNEL_PHONE
             && ! preg_match('/^[6-9]\d{9}$/', $validated['destination'])) {
@@ -36,21 +35,56 @@ class VerificationController extends Controller
             return response()->json(['message' => 'Enter a valid email address first.'], 422);
         }
 
-        $result = OtpService::send($validated['channel'], $validated['destination']);
+        $destination = OtpService::normalizeDestination($validated['channel'], $validated['destination']);
+        $destinationHash = hash('sha256', $validated['channel'].'|'.$destination);
+        $minuteKey = 'otp-send-minute:'.$destinationHash;
+        $hourKey = 'otp-send-hour:'.$destinationHash;
+        $ipKey = 'otp-send-ip:'.hash('sha256', (string) $request->ip());
 
-        return response()->json([
+        if (RateLimiter::tooManyAttempts($minuteKey, 3)
+            || RateLimiter::tooManyAttempts($hourKey, 10)
+            || RateLimiter::tooManyAttempts($ipKey, 20)) {
+            return response()->json([
+                'message' => 'Too many verification requests. Please wait before requesting another code.',
+            ], 429);
+        }
+
+        RateLimiter::hit($minuteKey, 60);
+        RateLimiter::hit($hourKey, 3600);
+        RateLimiter::hit($ipKey, 3600);
+
+        try {
+            $result = OtpService::send($validated['channel'], $destination);
+        } catch (OtpDeliveryException) {
+            return response()->json([
+                'message' => 'We could not send the verification code right now. Please try again shortly.',
+            ], 503);
+        }
+
+        $response = [
             'token' => $result['token'],
-            'test_code' => $result['test_code'],
             'message' => 'Verification code sent.',
-        ]);
+        ];
+
+        if ($result['test_code'] !== null) {
+            $response['test_code'] = $result['test_code'];
+        }
+
+        return response()->json($response);
     }
 
     public function verify(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'token' => ['required', 'string'],
-            'code' => ['required', 'string', 'size:6'],
+            'code' => ['required', 'string', 'regex:/^\d{6}$/'],
         ]);
+
+        $key = 'otp-verify-ip:'.hash('sha256', (string) $request->ip());
+        if (RateLimiter::tooManyAttempts($key, 30)) {
+            return response()->json(['verified' => false, 'message' => 'Too many attempts. Please wait and try again.'], 429);
+        }
+        RateLimiter::hit($key, 60);
 
         $ok = OtpService::verify($validated['token'], $validated['code']);
 

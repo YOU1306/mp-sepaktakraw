@@ -19,9 +19,9 @@ class DemoContentSeeder extends Seeder
         $items = [
             [
                 'type' => Content::TYPE_NEWS,
-                'title' => 'MP Sepaktakraw Federation Portal Launched',
+                'title' => 'MP Sepaktakraw Association Portal Launched',
                 'slug' => 'portal-launched',
-                'body' => '<p>Welcome to the official Madhya Pradesh Sepaktakraw Federation portal. Register for district trials, view results, and stay updated with federation news.</p>',
+                'body' => '<p>Welcome to the official Madhya Pradesh Sepaktakraw Association portal. Register for district trials, view results, and stay updated with association news.</p>',
             ],
             [
                 'type' => Content::TYPE_NOTICE,

@@ -120,7 +120,11 @@ Fill in:
 - `MAIL_*` — see step 5 (SMTP relay)
 - `RAZORPAY_*` — see step 6 (test keys for now)
 - `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD` — the very first Super Admin
-  account, seeded on first deploy. **Change this password after first login.**
+  account. The password must contain at least 12 characters with upper-case,
+  lower-case, number and symbol characters. The first deploy fails if either
+  value is missing or invalid, and the account is forced to change it on its
+  first login. After that password has been changed, remove
+  `SUPER_ADMIN_PASSWORD` from `.env`; normal redeployments do not require it.
 
 ## 5. 🧑 Set up the SMTP relay (email deliverability)
 
@@ -142,14 +146,33 @@ recommended — 300 free emails/day, good inbox deliverability:
    MAIL_ENCRYPTION=tls
    MAIL_FROM_ADDRESS="noreply@yourdomain.in"
    ```
+5. In Brevo's domain-authentication screen, publish every required **SPF**
+   and **DKIM** DNS record and wait until Brevo reports them as authenticated.
+6. Publish a DMARC TXT record for the sending domain. Start with reporting,
+   inspect reports, then move to enforcement:
+   ```
+   _dmarc.yourdomain.in TXT "v=DMARC1; p=quarantine; rua=mailto:dmarc@yourdomain.in; adkim=s; aspf=s"
+   ```
+   Move to `p=reject` after legitimate Brevo mail consistently passes SPF and
+   DKIM. Use an inbox that actually receives and reviews DMARC reports.
+7. Send credentials and password-reset links only from the verified official
+   domain. Never ask users to reply with passwords, OTPs, Aadhaar data or
+   recovery codes. Publish the official login URL on the public website and
+   in every account email.
 
-## 5b. 🧑 Set up SMS OTP (MSG91) and Aadhaar Offline e-KYC verification
+The application enforces HTTPS and the configured `APP_URL` host in production
+when `SECURITY_ENFORCE_HTTPS=true` and
+`SECURITY_ENFORCE_CANONICAL_HOST=true`. Confirm these only after DNS, TLS and
+the final domain are working, or the site will intentionally reject other
+hosts.
 
-Two more external pieces the app now depends on — both required before real
-users can complete registration (phone/email OTP is mandatory on the
-individual registration form):
+## 5b. 🧑 Set up optional SMS (MSG91) and Aadhaar Secure QR verification
 
-1. **MSG91 account + DLT registration** (SMS OTP + notifications):
+Mobile OTP is currently disabled: registration validates only the 10-digit
+Indian mobile-number format, while email OTP remains mandatory. Aadhaar Secure
+QR needs its public signing certificate before it can be offered.
+
+1. **MSG91 account + DLT registration** (optional until mobile OTP is approved):
    - Sign up at [msg91.com](https://msg91.com/).
    - Complete **DLT registration** (entity + sender ID + templates) — this is
      a one-time regulatory requirement from TRAI for sending SMS to Indian
@@ -160,28 +183,30 @@ individual registration form):
    - Get your **Auth Key** from MSG91 → API → Auth Key, put it in `.env`:
      ```
      MSG91_AUTH_KEY=<your auth key>
+     PHONE_OTP_ENABLED=false
      MSG91_SENDER_ID=MPSTKW
      ```
+   - Keep `PHONE_OTP_ENABLED=false` until DLT templates and production SMS
+     delivery have been approved and tested.
    - If `MSG91_AUTH_KEY` is left blank, `SmsService` runs in test mode (OTPs
      are logged, not actually sent) — fine for demoing, not for real users.
 
-2. **Aadhaar Offline e-KYC signature verification**:
-   - Download UIDAI's current public signing certificate from the
-     [UIDAI developer/downloads page](https://uidai.gov.in/) (used to verify
-     the digital signature inside the Aadhaar Offline e-KYC XML/ZIP a user
-     uploads — no OTP or UIDAI API calls needed, it's fully offline).
-   - Place it on the server and point `.env` at it:
+2. **Aadhaar Secure QR offline verification**:
+   - Run `bash deploy/install-uidai-certificate.sh` as the deploy user. The
+     script downloads the certificate only from UIDAI's HTTPS host, verifies
+     its pinned SHA-256 fingerprint, and refuses to install a mismatch.
+   - Configure the paths and same pinned fingerprint in `.env`:
      ```
-     AADHAAR_UIDAI_CERT_PATH=/var/www/mp-sepaktakraw/storage/app/uidai/uidai_offline_kyc_cert.pem
+     AADHAAR_OFFLINE_CERTIFICATES=/var/www/mp-sepaktakraw/resources/certificates/uidai_offline_publickey_2026.cer
+     AADHAAR_OFFLINE_CERTIFICATE_FINGERPRINTS=E0304B9E61EE3640ECDDAE2DB4B617F2E2678F57DBC2826C2F86AC5C04F277DF
      ```
-   - If the certificate is missing, `AadhaarOfflineKycService` still extracts
-     the demographic data from the XML but flags the record as "not
-     digitally verified — manual check required", which admins/district
-     federations see in the application review screen. Not a blocker to
-     launch, but upload the cert as soon as possible for real signature
-     verification.
-   - UIDAI rotates this certificate occasionally — re-download and swap it in
-     if verification suddenly starts failing for everyone.
+   - The deployment readiness check fails if the file is absent, unreadable,
+     expired, not yet valid, or does not match a pinned fingerprint. Applicants
+     can still choose the alternate government-ID/manual-review path.
+   - Keep prior UIDAI certificates as comma-separated paths if old printed
+     Aadhaar documents must remain verifiable. Never disable signature checks.
+   - Before launch, scan at least one real PVC-card/e-Aadhaar Secure QR on the
+     deployed server. Do not save that resident's QR payload as a test fixture.
 
 ## 6. Razorpay — configure keys (integration is complete)
 
@@ -226,10 +251,11 @@ cd /var/www/mp-sepaktakraw
 bash deploy/deploy.sh --first-run
 ```
 
-This installs dependencies, builds frontend assets, runs migrations **and**
-seeders (roles, districts, settings, the Super Admin account, and a couple
-of starter news/notice items you can edit or delete from the admin panel),
-and links storage.
+This audits and installs dependencies, validates all security-critical
+production settings and the UIDAI certificate, verifies the scheduler, builds
+frontend assets, runs migrations **and** seeders (including the Super Admin
+account), and links storage. It stops without migrating if a readiness check
+fails.
 
 ## 8. 🧑 Issue the SSL certificate
 
@@ -281,12 +307,11 @@ entire deploy process.
   server it's backing up isn't a real backup.
 - [ ] Test the password-reset and registration-approval emails actually land
   in an inbox (not spam) — Brevo's dashboard shows delivery status.
-- [ ] Send a real test OTP to your own phone from `/register/individual` and
-  confirm MSG91 DLT registration is approved (SMS silently fails on
-  unregistered DLT templates) — check MSG91's dashboard delivery logs.
-- [ ] Confirm the UIDAI certificate is in place and at least one real Aadhaar
-  Offline e-KYC upload shows "✓ Digitally verified" in the admin review
-  screen (not just "manual check required").
+- [ ] Before enabling `PHONE_OTP_ENABLED=true`, confirm MSG91 DLT registration
+  and templates are approved and test delivery to your own phone.
+- [ ] Confirm trusted UIDAI certificate paths are in place and at least one
+  real Aadhaar Secure QR scan shows "✓ UIDAI Secure QR verified offline" in
+  admin review. Do not retain the real QR payload as a test fixture.
 - [ ] Run a full Razorpay **test-mode** payment end to end (card
   `4111 1111 1111 1111`, any future expiry/CVV) to confirm registration →
   Checkout → webhook → under_review, and membership renew → Checkout →

@@ -25,6 +25,10 @@ class IntakeOpening extends Model
         'status',
     ];
 
+    protected $attributes = [
+        'fee_amount' => 0,
+    ];
+
     protected function casts(): array
     {
         return [

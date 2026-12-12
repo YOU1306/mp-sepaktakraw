@@ -26,15 +26,15 @@ class CredentialService
         return $candidate;
     }
 
-    public static function generatePassword(int $length = 10): string
+    public static function generatePassword(int $length = 32): string
     {
-        return Str::password($length, letters: true, numbers: true, symbols: false);
+        return Str::password($length, letters: true, numbers: true, symbols: true);
     }
 
     /**
      * Create a login account with a generated user_id + temporary password.
      *
-     * @return array{user: User, user_id: string, password: string}
+     * @return array{user: User, user_id: string}
      */
     public static function createAccount(string $role, array $attributes, ?string $type = null): array
     {
@@ -50,6 +50,6 @@ class CredentialService
 
         $user->assignRole($role);
 
-        return ['user' => $user, 'user_id' => $userId, 'password' => $password];
+        return ['user' => $user, 'user_id' => $userId];
     }
 }

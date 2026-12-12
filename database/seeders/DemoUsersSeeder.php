@@ -31,7 +31,7 @@ class DemoUsersSeeder extends Seeder
                 'role' => 'super-user',
                 'user_id' => 'SU000001',
                 'email' => 'superuser.demo@mpsepaktakraw.test',
-                'name' => 'Demo District Federation (Bhopal)',
+                'name' => 'Demo District Association (Bhopal)',
                 'password' => 'SuperUserDemo@123',
                 'district_id' => $bhopal?->id,
                 'membership_period' => 'yearly',

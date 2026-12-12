@@ -35,7 +35,7 @@ echo "==> Updating system packages"
 apt-get update -y && apt-get upgrade -y
 
 echo "==> Installing base tools"
-apt-get install -y software-properties-common curl git unzip ufw fail2ban supervisor
+apt-get install -y software-properties-common curl git unzip ufw fail2ban supervisor cron
 
 echo "==> Adding PHP ${PHP_VERSION} (ondrej/php PPA)"
 add-apt-repository -y ppa:ondrej/php
@@ -97,9 +97,10 @@ fi
 
 echo "==> Allowing ${DEPLOY_USER} to reload PHP-FPM / supervisor without a password (needed for automated deploys)"
 cat > /etc/sudoers.d/${DEPLOY_USER}-deploy <<SUDOERS
-${DEPLOY_USER} ALL=(ALL) NOPASSWD: /usr/bin/systemctl reload php${PHP_VERSION}-fpm
+${DEPLOY_USER} ALL=(ALL) NOPASSWD: /usr/bin/systemctl reload php${PHP_VERSION}-fpm, /usr/bin/supervisorctl restart mp-sepaktakraw-worker\:*
 SUDOERS
 chmod 440 /etc/sudoers.d/${DEPLOY_USER}-deploy
+visudo -cf /etc/sudoers.d/${DEPLOY_USER}-deploy
 
 echo "==> Firewall (ufw)"
 ufw allow OpenSSH
@@ -147,6 +148,13 @@ sed -e "s#__APP_DIR__#${APP_DIR}#g" -e "s/__DEPLOY_USER__/${DEPLOY_USER}/g" -e "
 supervisorctl reread
 supervisorctl update
 
+echo "==> Laravel scheduler"
+cat > /etc/cron.d/mp-sepaktakraw-scheduler <<CRON
+* * * * * ${DEPLOY_USER} cd ${APP_DIR} && /usr/bin/php${PHP_VERSION} artisan schedule:run --no-interaction >> ${APP_DIR}/storage/logs/scheduler.log 2>&1
+CRON
+chmod 644 /etc/cron.d/mp-sepaktakraw-scheduler
+systemctl restart cron
+
 echo ""
 echo "############################################################"
 echo "  Base server setup complete. Remaining MANUAL steps:"
@@ -160,12 +168,15 @@ echo "     DB_DATABASE=${DB_NAME}"
 echo "     DB_USERNAME=${DB_USER}"
 echo "     DB_PASSWORD=${DB_PASS}"
 echo "     REDIS_PASSWORD=${REDIS_PASS}"
-echo "   ...plus APP_URL, MAIL_*, RAZORPAY_* (see docs/DEPLOYMENT.md)."
+echo "   ...plus APP_URL, MAIL_*, and strong SUPER_ADMIN_* values (see docs/DEPLOYMENT.md)."
 echo ""
-echo "2. Then run the first deploy (as ${DEPLOY_USER}):"
+echo "2. Install the pinned official UIDAI Secure QR certificate:"
+echo "     cd ${APP_DIR} && bash deploy/install-uidai-certificate.sh"
+echo ""
+echo "3. Then run the first deploy (as ${DEPLOY_USER}):"
 echo "     cd ${APP_DIR} && bash deploy/deploy.sh --first-run"
 echo ""
-echo "3. Once DNS for ${DOMAIN} points at this server's IP, issue SSL:"
+echo "4. Once DNS for ${DOMAIN} points at this server's IP, issue SSL:"
 echo "     certbot --nginx -d ${DOMAIN} -d www.${DOMAIN} -m ${LETSENCRYPT_EMAIL} --agree-tos --redirect"
 echo ""
 echo "SAVE THESE CREDENTIALS NOW — they are not printed again:"

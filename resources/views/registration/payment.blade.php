@@ -10,6 +10,12 @@
         </div>
 
         <div class="rounded-b-xl bg-white border border-t-0 border-stone-200 shadow-sm px-6 py-7">
+            @if ($errors->has('payment'))
+                <div role="alert" class="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                    {{ $errors->first('payment') }}
+                </div>
+            @endif
+
             <div class="flex items-baseline justify-between border-b border-stone-100 pb-4 mb-4">
                 <span class="text-stone-600">Amount payable</span>
                 <span class="text-2xl font-bold text-emerald-900">₹{{ number_format($payment->amount, 2) }}</span>
@@ -62,7 +68,7 @@
                     key: @json(config('services.razorpay.key')),
                     amount: {{ intval($payment->amount) * 100 }},
                     currency: 'INR',
-                    name: 'MP Sepaktakraw Federation',
+                    name: 'MP Sepaktakraw Association',
                     description: 'Registration ' + @json($application->reference_no),
                     order_id: @json($payment->gateway_order_id),
                     prefill: {
@@ -86,9 +92,10 @@
                     },
                     theme: { color: '#f97316' }
                 });
-                rzp.on('payment.failed', function () {
+                rzp.on('payment.failed', function (response) {
                     rzpButton.disabled = false;
-                    alert('Payment failed. Please try again.');
+                    const reason = response?.error?.description || 'Payment could not be completed.';
+                    alert(reason + ' No successful payment was recorded; you may try again.');
                 });
                 rzp.open();
             });

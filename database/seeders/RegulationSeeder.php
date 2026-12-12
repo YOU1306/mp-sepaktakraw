@@ -30,27 +30,27 @@ class RegulationSeeder extends Seeder
     private array $documents = [
         [
             'title' => 'ISTAF Law of the Game – Regu (2024)',
-            'description' => 'Official Laws of the Game for the standard Regu (three-player) format, as prescribed by the International Sepaktakraw Federation. Effective 1 January 2024.',
+            'description' => 'Official Laws of the Game for the standard Regu (three-player) format, as prescribed by the International Sepaktakraw Association. Effective 1 January 2024.',
             'source_filename' => 'Law-of-the-Game-2024-Regu.pdf',
         ],
         [
             'title' => 'ISTAF Law of the Game – Double Regu (2024)',
-            'description' => 'Official Laws of the Game for the Double Regu (two-player) format, as prescribed by the International Sepaktakraw Federation. Effective 1 January 2024.',
+            'description' => 'Official Laws of the Game for the Double Regu (two-player) format, as prescribed by the International Sepaktakraw Association. Effective 1 January 2024.',
             'source_filename' => 'Law-of-the-Game-2024-Double.pdf',
         ],
         [
             'title' => 'ISTAF Law of the Game – Beach Sepaktakraw (2024)',
-            'description' => 'Official Laws of the Game for Beach Sepaktakraw, as prescribed by the International Sepaktakraw Federation. Effective 1 January 2024.',
+            'description' => 'Official Laws of the Game for Beach Sepaktakraw, as prescribed by the International Sepaktakraw Association. Effective 1 January 2024.',
             'source_filename' => 'Law-of-the-Game-2024-Beach-Sepaktakraw.pdf',
         ],
         [
             'title' => 'ISTAF Law of the Game – Quad Sepaktakraw (2024)',
-            'description' => 'Official Laws of the Game for Quad Sepaktakraw (four-player format), as prescribed by the International Sepaktakraw Federation. Effective 1 January 2024.',
+            'description' => 'Official Laws of the Game for Quad Sepaktakraw (four-player format), as prescribed by the International Sepaktakraw Association. Effective 1 January 2024.',
             'source_filename' => 'Law-of-the-Game-2024-Quad.pdf',
         ],
         [
             'title' => 'STFI Official Score Sheet & Registration Forms',
-            'description' => 'Official match score sheets and team registration forms issued by the Sepaktakraw Federation of India for Double Event, Regu Event, and Team Event competitions.',
+            'description' => 'Official match score sheets and team registration forms issued by the Sepaktakraw Association of India for Double Event, Regu Event, and Team Event competitions.',
             'source_filename' => 'STFI-Score-Sheet.pdf',
         ],
     ];
@@ -65,17 +65,17 @@ class RegulationSeeder extends Seeder
         $sourceDir = database_path('seeders/data/regulations');
 
         foreach ($this->documents as $sortOrder => $doc) {
-            $sourcePath = $sourceDir . DIRECTORY_SEPARATOR . $doc['source_filename'];
+            $sourcePath = $sourceDir.DIRECTORY_SEPARATOR.$doc['source_filename'];
             $fileExists = file_exists($sourcePath);
 
             // Determine where (or whether) to store the file.
             $storedPath = null;
-            $fileSize   = null;
+            $fileSize = null;
 
             if ($fileExists) {
                 // Generate a random storage filename so it cannot be guessed.
-                $storedName = Str::random(20) . '.pdf';
-                $storagePath = 'regulations/' . $storedName;
+                $storedName = Str::random(20).'.pdf';
+                $storagePath = 'regulations/'.$storedName;
 
                 // Only copy if the path isn't already occupied (idempotent re-runs).
                 if (! Storage::disk('local')->exists($storagePath)) {
@@ -86,19 +86,19 @@ class RegulationSeeder extends Seeder
                 }
 
                 $storedPath = $storagePath;
-                $fileSize   = filesize($sourcePath);
+                $fileSize = filesize($sourcePath);
             }
 
             Regulation::query()->updateOrCreate(
                 ['title' => $doc['title']],
                 [
-                    'description'  => $doc['description'],
-                    'path'         => $storedPath ?? ('regulations/placeholder-' . Str::slug($doc['title']) . '.pdf'),
+                    'description' => $doc['description'],
+                    'path' => $storedPath ?? ('regulations/placeholder-'.Str::slug($doc['title']).'.pdf'),
                     'original_name' => $doc['source_filename'],
-                    'size'         => $fileSize,
-                    'sort_order'   => $sortOrder + 1,
-                    'is_active'    => $fileExists,
-                    'uploaded_by'  => $uploaderId,
+                    'size' => $fileSize,
+                    'sort_order' => $sortOrder + 1,
+                    'is_active' => $fileExists,
+                    'uploaded_by' => $uploaderId,
                 ]
             );
 

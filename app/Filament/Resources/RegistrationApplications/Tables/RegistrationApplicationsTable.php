@@ -21,11 +21,14 @@ class RegistrationApplicationsTable
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('reference_no')->label('Reference')->searchable()->copyable(),
-                TextColumn::make('type')->badge()->formatStateUsing(fn (string $state) => ucfirst($state)),
+                TextColumn::make('type')->badge()->formatStateUsing(
+                    fn (string $state) => $state === RegistrationApplication::TYPE_FEDERATION ? 'Association' : ucfirst($state)
+                ),
                 TextColumn::make('applicant_name')->label('Applicant')->searchable(),
                 TextColumn::make('applicant_email')->label('Email')->searchable()->toggleable(),
                 TextColumn::make('district.name')->label('District')->toggleable(),
-                TextColumn::make('billing_period')->label('Period')->formatStateUsing(fn (?string $s) => $s ? ucwords(str_replace('_', ' ', $s)) : '-')->toggleable(),
+                TextColumn::make('billing_period')->label('Period')->formatStateUsing(fn (?string $s) => $s ? ucwords(str_replace('_', ' ', $s)) : '-')->toggleable()
+                    ->visible(fn (): bool => (bool) config('payments.enabled')),
                 TextColumn::make('player.aadhaar_identity_match')
                     ->label('ID match')
                     ->formatStateUsing(fn (?bool $state) => match ($state) {
@@ -54,7 +57,7 @@ class RegistrationApplicationsTable
             ->filters([
                 SelectFilter::make('type')->options([
                     RegistrationApplication::TYPE_INDIVIDUAL => 'Individual',
-                    RegistrationApplication::TYPE_FEDERATION => 'Federation',
+                    RegistrationApplication::TYPE_FEDERATION => 'Association',
                 ]),
                 SelectFilter::make('status')
                     ->options([
@@ -78,11 +81,19 @@ class RegistrationApplicationsTable
                             ->schema([
                                 TextEntry::make('reference_no')->label('Reference'),
                                 TextEntry::make('status')->formatStateUsing(fn ($s) => ucwords(str_replace('_', ' ', $s))),
-                                TextEntry::make('type')->formatStateUsing(fn ($s) => ucfirst($s)),
+                                TextEntry::make('type')->formatStateUsing(
+                                    fn ($s) => $s === RegistrationApplication::TYPE_FEDERATION ? 'Association' : ucfirst($s)
+                                ),
                                 TextEntry::make('applicant_name')->label('Applicant'),
                                 TextEntry::make('applicant_email')->label('Secretary / applicant email'),
                                 TextEntry::make('district.name')->label('District'),
                                 TextEntry::make('submitted_at')->dateTime('d M Y, H:i'),
+                                TextEntry::make('payment.status')
+                                    ->label('Payment / refund status')
+                                    ->formatStateUsing(fn (?string $state) => $state ? ucwords(str_replace('_', ' ', $state)) : 'No payment')
+                                    ->visible(fn (): bool => (bool) config('payments.enabled')),
+                                TextEntry::make('payment.receipt_number')->label('Receipt number')->placeholder('—')
+                                    ->visible(fn (): bool => (bool) config('payments.enabled')),
                             ]),
                         Section::make('Registrant')
                             ->visible(fn (RegistrationApplication $r) => $r->type === RegistrationApplication::TYPE_INDIVIDUAL)
@@ -174,8 +185,8 @@ class RegistrationApplicationsTable
         }
 
         $badge = $player->aadhaar_verification_status === 'verified'
-            ? '<span class="text-green-700 font-medium">✓ Digitally verified</span>'
-            : '<span class="text-amber-700 font-medium">Pending OTP verification</span>';
+            ? '<span class="text-green-700 font-medium">✓ UIDAI Secure QR verified offline</span>'
+            : '<span class="text-amber-700 font-medium">Pending alternate-ID review</span>';
 
         $number = $player->aadhaar_number_masked
             ? '<span class="text-gray-600 ml-3">'.e($player->aadhaar_number_masked).'</span>'
@@ -203,17 +214,24 @@ class RegistrationApplicationsTable
         }
 
         $rows = $bearers->map(function ($b) {
+            $verification = $b->aadhaar_verification_status === 'verified'
+                ? '<span class="text-green-700 font-medium">✓ Secure QR verified offline</span>'
+                : '<span class="text-amber-700">Pending alternate-ID review</span>';
+            $note = $b->aadhaar_verification_note
+                ? '<div class="text-xs text-gray-500">'.e($b->aadhaar_verification_note).'</div>'
+                : '';
+
             return '<tr class="border-b border-gray-100">'
                 .'<td class="py-1 pr-3">'.e($b->name).'</td>'
                 .'<td class="py-1 pr-3">'.e($b->designationLabel()).'</td>'
                 .'<td class="py-1 pr-3">'.e($b->contact).'</td>'
                 .'<td class="py-1 pr-3">'.e($b->email).'</td>'
-                .'<td class="py-1 pr-3">'.e($b->aadhaar_number_masked ?? '-').'</td>'
+                .'<td class="py-1 pr-3">'.$verification.' '.e($b->aadhaar_number_masked ?? '').$note.'</td>'
                 .'<td class="py-1">'.self::documentLinks($b->documents).'</td></tr>';
         })->implode('');
 
         return '<table class="w-full text-sm"><thead><tr class="text-left text-gray-500 border-b border-gray-200">'
-            .'<th class="py-1 pr-3">Name</th><th class="py-1 pr-3">Designation</th><th class="py-1 pr-3">Contact</th><th class="py-1 pr-3">Email</th><th class="py-1 pr-3">Aadhaar number</th><th class="py-1">Aadhaar document</th>'
+            .'<th class="py-1 pr-3">Name</th><th class="py-1 pr-3">Designation</th><th class="py-1 pr-3">Contact</th><th class="py-1 pr-3">Email</th><th class="py-1 pr-3">Identity verification</th><th class="py-1">Alternate ID document</th>'
             .'</tr></thead><tbody>'.$rows.'</tbody></table>';
     }
 }

@@ -15,6 +15,12 @@ class SendMembershipReminders extends Command
 {
     public function handle(): int
     {
+        if (! config('payments.enabled')) {
+            $this->info('Payments are disabled; membership reminders skipped.');
+
+            return self::SUCCESS;
+        }
+
         $due = User::query()
             ->role(['user', 'super-user'])
             ->whereNotNull('membership_expires_at')
@@ -33,7 +39,7 @@ class SendMembershipReminders extends Command
                     SmsService::TPL_MEMBERSHIP_EXPIRY
                 );
             }
-            
+
             $user->update(['membership_reminder_sent_at' => now()]);
         }
 

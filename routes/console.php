@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('app:send-membership-reminders')->daily();
+Schedule::command('payments:reconcile')->everyFifteenMinutes()->withoutOverlapping();

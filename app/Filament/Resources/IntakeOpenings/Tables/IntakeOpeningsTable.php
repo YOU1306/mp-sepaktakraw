@@ -20,7 +20,8 @@ class IntakeOpeningsTable
                     ->searchable(),
                 TextColumn::make('fee_amount')
                     ->numeric()
-                    ->sortable(),
+                    ->sortable()
+                    ->visible(fn (): bool => (bool) config('payments.enabled')),
                 TextColumn::make('opens_at')
                     ->dateTime()
                     ->sortable(),

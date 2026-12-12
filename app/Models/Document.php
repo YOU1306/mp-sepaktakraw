@@ -10,6 +10,8 @@ class Document extends Model
 {
     public const KIND_AADHAAR = 'aadhaar';
 
+    public const KIND_IDENTITY_PROOF = 'identity_proof';
+
     public const KIND_PHOTO = 'photo';
 
     public const KIND_MARKSHEET = 'marksheet';

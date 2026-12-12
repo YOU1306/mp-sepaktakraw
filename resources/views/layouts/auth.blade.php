@@ -9,7 +9,7 @@
 <body class="bg-stone-100 text-stone-900 font-sans antialiased min-h-screen flex flex-col">
     <header class="bg-emerald-900 text-white py-4">
         <div class="max-w-md mx-auto px-4">
-            <a href="{{ route('home') }}" class="font-bold hover:text-emerald-200">← MP Sepaktakraw Federation</a>
+            <a href="{{ route('home') }}" class="font-bold hover:text-emerald-200">← MP Sepaktakraw Association</a>
         </div>
     </header>
 
