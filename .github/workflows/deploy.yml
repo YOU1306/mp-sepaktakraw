@@ -1,17 +1,12 @@
 name: Deploy
 
-# Runs only after the "Tests" workflow finishes successfully on main (so a broken
-# build never gets auto-deployed), or when triggered manually from the Actions tab.
+# Production deployment is intentionally manual. Run it only after the UIDAI
+# certificate and all production environment values pass the readiness check.
 on:
-  workflow_run:
-    workflows: ["Tests"]
-    types: [completed]
-    branches: [main]
   workflow_dispatch: {}
 
 jobs:
   deploy:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     environment: production
     steps:
