@@ -35,7 +35,12 @@ server {
     # Livewire serves its JavaScript through Laravel. This must take precedence
     # over the static .js cache rule below or Filament pages render blank.
     location ^~ /livewire/ {
-        try_files $uri $uri/ /index.php?$query_string;
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root/index.php;
+        fastcgi_param SCRIPT_NAME /index.php;
+        fastcgi_param HTTPS $https if_not_empty;
+        fastcgi_pass unix:/run/php/php__PHP_VERSION__-fpm.sock;
+        fastcgi_read_timeout 120;
         expires off;
         add_header Cache-Control "no-cache, no-store, must-revalidate";
     }
